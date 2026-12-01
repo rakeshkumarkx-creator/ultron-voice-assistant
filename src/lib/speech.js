@@ -1,3 +1,5 @@
+import { getAuthToken } from './api.js';
+
 let activeAudio = null;
 let activeAudioUrl = null;
 let levelTimer = null;
@@ -25,9 +27,14 @@ export async function speakText(text, { onStart, onEnd, onLevel, onProvider } = 
   if (!text || !text.trim()) return;
 
   try {
+    const token = getAuthToken();
     const res = await fetch('/api/voice/speak', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { 'X-Ultron-Token': token } : {}),
+      },
       body: JSON.stringify({ text }),
     });
 

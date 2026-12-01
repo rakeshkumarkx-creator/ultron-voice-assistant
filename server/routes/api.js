@@ -1,5 +1,13 @@
 import { Router } from 'express';
 import { getPublicSettings, updateSettings } from '../services/settings.js';
+import {
+  clearSession,
+  getConfiguredPasscode,
+  isAuthenticated,
+  issueSession,
+  requireAuth,
+  verifyPasscode,
+} from '../services/auth.js';
 import { getVoiceStatus, synthesizeSpeech } from '../services/voice.js';
 import {
   analyzeMeetingTranscript,
@@ -29,12 +37,39 @@ import {
 
 export const apiRouter = Router();
 
-apiRouter.get('/health', (_req, res) => {
+apiRouter.use(requireAuth);
+
+apiRouter.get('/health', (req, res) => {
+  const locked = Boolean(getConfiguredPasscode()) && !isAuthenticated(req);
   res.json({
     status: 'ULTRON_ONLINE',
     timestamp: new Date().toISOString(),
-    voice: getVoiceStatus(),
+    protected: Boolean(getConfiguredPasscode()),
+    ...(locked ? {} : { voice: getVoiceStatus() }),
   });
+});
+
+// Auth / Passcode Gate
+apiRouter.get('/auth/status', (req, res) => {
+  const hasPasscode = Boolean(getConfiguredPasscode());
+  res.json({
+    protected: hasPasscode,
+    authenticated: isAuthenticated(req),
+  });
+});
+
+apiRouter.post('/auth/login', (req, res) => {
+  const { passcode } = req.body || {};
+  if (!verifyPasscode(passcode)) {
+    return res.status(401).json({ error: 'Invalid access passcode' });
+  }
+  const token = issueSession(req, res);
+  res.json({ ok: true, token });
+});
+
+apiRouter.post('/auth/logout', (_req, res) => {
+  clearSession(res);
+  res.json({ ok: true });
 });
 
 // Settings
@@ -44,7 +79,14 @@ apiRouter.get('/settings', (_req, res) => {
 
 apiRouter.put('/settings', (req, res) => {
   const updated = updateSettings(req.body || {});
-  res.json(updated);
+  const hasPasscode = Boolean(getConfiguredPasscode());
+  let token;
+  if (hasPasscode) {
+    token = issueSession(req, res);
+  } else {
+    clearSession(res);
+  }
+  res.json({ ...updated, ...(token ? { token } : {}) });
 });
 
 // Voice (ElevenLabs + fallback info)

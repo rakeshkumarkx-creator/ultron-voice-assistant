@@ -1,14 +1,44 @@
 const BASE = '/api';
+const TOKEN_KEY = 'ultron_session_token';
+let unauthorizedHandler = null;
+
+export function getAuthToken() {
+  try {
+    return sessionStorage.getItem(TOKEN_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+
+export function setAuthToken(token) {
+  try {
+    if (token) sessionStorage.setItem(TOKEN_KEY, token);
+    else sessionStorage.removeItem(TOKEN_KEY);
+  } catch {
+    // ignore storage restriction
+  }
+}
+
+export function onUnauthorized(handler) {
+  unauthorizedHandler = handler;
+}
 
 async function request(path, options = {}) {
+  const token = getAuthToken();
   const res = await fetch(`${BASE}${path}`, {
+    credentials: 'same-origin',
     headers: {
       'Content-Type': 'application/json',
+      ...(token ? { 'X-Ultron-Token': token } : {}),
       ...(options.headers || {}),
     },
     ...options,
   });
   const data = await res.json().catch(() => ({}));
+  if (res.status === 401 && !path.startsWith('/auth/')) {
+    setAuthToken('');
+    unauthorizedHandler?.();
+  }
   if (!res.ok) {
     throw new Error(data.error || `Request failed (${res.status})`);
   }
@@ -17,8 +47,25 @@ async function request(path, options = {}) {
 
 export const api = {
   health: () => request('/health'),
+  authStatus: () => request('/auth/status'),
+  login: async (passcode) => {
+    const res = await request('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ passcode }),
+    });
+    if (res.token) setAuthToken(res.token);
+    return res;
+  },
+  logout: async () => {
+    setAuthToken('');
+    return request('/auth/logout', { method: 'POST' });
+  },
   getSettings: () => request('/settings'),
-  updateSettings: (payload) => request('/settings', { method: 'PUT', body: JSON.stringify(payload) }),
+  updateSettings: async (payload) => {
+    const res = await request('/settings', { method: 'PUT', body: JSON.stringify(payload) });
+    if (res.token) setAuthToken(res.token);
+    return res;
+  },
   voiceStatus: () => request('/voice/status'),
 
   chatHistory: () => request('/chat/history'),

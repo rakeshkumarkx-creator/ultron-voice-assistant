@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Settings } from 'lucide-react';
-import { api } from './lib/api.js';
+import { Lock, Settings } from 'lucide-react';
+import { api, onUnauthorized } from './lib/api.js';
 import { MobileNav, Sidebar } from './components/Sidebar.jsx';
 import { VoiceConsole } from './components/VoiceConsole.jsx';
 import { CallsMeetings } from './components/CallsMeetings.jsx';
@@ -9,6 +9,7 @@ import { YouTubeAnalytics } from './components/YouTubeAnalytics.jsx';
 import { CalendarView } from './components/CalendarView.jsx';
 import { MemoryVault } from './components/MemoryVault.jsx';
 import { SettingsModal } from './components/SettingsModal.jsx';
+import { LockScreen } from './components/LockScreen.jsx';
 
 const TAB_TITLES = {
   voice: 'Command Center // Voice Core',
@@ -23,20 +24,72 @@ export default function App() {
   const [activeTab, setActiveTab] = useState('voice');
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [voiceStatus, setVoiceStatus] = useState(null);
+  const [authState, setAuthState] = useState({ checked: false, protected: false, authenticated: true });
   const [refreshKey, setRefreshKey] = useState(0);
 
   const loadHealth = () => {
     api
       .health()
-      .then((res) => setVoiceStatus(res.voice))
+      .then((res) => setVoiceStatus(res.voice || null))
       .catch(() => {});
   };
 
+  const checkAuth = () => {
+    api
+      .authStatus()
+      .then((res) => {
+        setAuthState({
+          checked: true,
+          protected: Boolean(res.protected),
+          authenticated: Boolean(res.authenticated),
+        });
+        if (res.authenticated) {
+          loadHealth();
+        }
+      })
+      .catch(() => {
+        setAuthState({ checked: true, protected: false, authenticated: true });
+      });
+  };
+
   useEffect(() => {
-    loadHealth();
+    onUnauthorized(() => {
+      setAuthState((prev) => ({ ...prev, checked: true, protected: true, authenticated: false }));
+    });
+    checkAuth();
+  }, []);
+
+  useEffect(() => {
+    if (authState.checked && authState.authenticated) {
+      loadHealth();
+    }
   }, [refreshKey]);
 
   const bumpRefresh = () => setRefreshKey((k) => k + 1);
+
+  if (!authState.checked) {
+    return (
+      <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', color: 'var(--text-secondary)' }}>
+        <div className="mono" style={{ fontSize: 13 }}>INITIALIZING ULTRON CORE...</div>
+      </div>
+    );
+  }
+
+  if (authState.protected && !authState.authenticated) {
+    return (
+      <LockScreen
+        onUnlocked={() => {
+          checkAuth();
+          bumpRefresh();
+        }}
+      />
+    );
+  }
+
+  const handleLock = async () => {
+    await api.logout().catch(() => {});
+    setAuthState((prev) => ({ ...prev, authenticated: false }));
+  };
 
   return (
     <div className="app-shell">
@@ -58,6 +111,12 @@ export default function App() {
             <span className={`badge ${voiceStatus?.elevenlabsConfigured ? 'live' : 'demo'}`}>
               {voiceStatus?.elevenlabsConfigured ? '11LABS READY' : '11LABS KEY NEEDED'}
             </span>
+            {authState.protected && (
+              <button className="btn btn-sm" onClick={handleLock} title="Lock ULTRON">
+                <Lock size={14} />
+                <span>Lock</span>
+              </button>
+            )}
             <button className="btn btn-sm" onClick={() => setSettingsOpen(true)}>
               <Settings size={14} />
               <span>Settings</span>
@@ -85,6 +144,7 @@ export default function App() {
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}
         onSaved={() => {
+          checkAuth();
           loadHealth();
           bumpRefresh();
         }}

@@ -18,6 +18,7 @@ const SETTING_KEYS = [
   'TWILIO_FROM_NUMBER',
   'ASSISTANT_NAME',
   'USER_NAME',
+  'ULTRON_PASSCODE',
 ];
 
 const SECRET_KEYS = new Set([
@@ -27,6 +28,7 @@ const SECRET_KEYS = new Set([
   'YOUTUBE_API_KEY',
   'GOOGLE_CALENDAR_TOKEN',
   'TWILIO_AUTH_TOKEN',
+  'ULTRON_PASSCODE',
 ]);
 
 export function getSetting(key, fallback = '') {

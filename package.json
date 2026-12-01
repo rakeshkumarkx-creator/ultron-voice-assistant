@@ -4,6 +4,9 @@
   "private": true,
   "type": "module",
   "description": "ULTRON: Executive Voice Assistant powered by ElevenLabs + Gemini",
+  "engines": {
+    "node": ">=22.12.0"
+  },
   "scripts": {
     "dev": "node server/index.js",
     "dev:client": "vite",

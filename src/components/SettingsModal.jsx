@@ -143,6 +143,11 @@ export function SettingsModal({ open, onClose, onSaved }) {
             <FieldRow label="Your Name (How ULTRON addresses you)" k="USER_NAME" placeholder="Commander" />
           </div>
 
+          <div className="grid-2" style={{ gap: 12 }}>
+            <FieldRow label="Access Passcode Gate (ULTRON_PASSCODE)" k="ULTRON_PASSCODE" placeholder="Optional PIN / passcode to lock UI" isSecret />
+            <FieldRow label="Assistant Name" k="ASSISTANT_NAME" placeholder="ULTRON" />
+          </div>
+
           <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: 12 }}>
             <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 10 }}>
               Optional Twilio PSTN Calling (leave blank to use device tel: dialer)
