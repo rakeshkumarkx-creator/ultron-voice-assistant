@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#060914" />
+  <title>ULTRON · Command Center</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="grain"></div>
+  <main class="shell">
+    <header><div class="brand"><span class="arc">◒</span><div><b>ULTRON</b><small>PERSONAL OPERATING SYSTEM</small></div></div><div class="status"><i></i><span id="systemStatus">INITIALIZING SYSTEMS</span><time id="clock"></time></div></header>
+    <section class="hero">
+      <div><p class="eyebrow">GOOD MORNING, SIR</p><h1>What shall we<br><em>execute?</em></h1><p class="sub">Voice-native intelligence for your day, markets, and momentum.</p></div>
+      <button class="orb" id="listen" aria-label="Start voice conversation"><span>◉</span><b>LISTEN</b></button>
+    </section>
+    <section class="command"><div class="pulse"></div><input id="commandInput" placeholder="Ask ULTRON anything…" autocomplete="off"/><button id="send">SEND <span>↗</span></button></section>
+    <p id="transcript" class="transcript">System online. Your command center is ready.</p>
+
+    <section class="grid">
+      <article class="panel span2"><div class="panel-title"><div><p class="eyebrow">MARKET INTELLIGENCE</p><h2>Pre-market brief</h2></div><button class="quiet" id="refreshMarket">REFRESH</button></div><div class="market" id="market"></div><p class="fine" id="marketNote"></p></article>
+      <article class="panel"><p class="eyebrow">UP NEXT</p><h2>Today’s focus</h2><div class="agenda"><div><time>09:30</time><span><b>Market open brief</b><small>Prepare thesis & watchlist</small></span></div><div><time>14:00</time><span><b>Deep work block</b><small>90 minutes · protected</small></span></div></div><button class="outline" data-action="calendar">CONNECT CALENDAR →</button></article>
+      <article class="panel"><p class="eyebrow">MEETINGS</p><h2>Meeting room</h2><p class="card-copy">Prepare briefs, capture decisions, and turn conversations into follow-ups.</p><button class="outline" data-action="meeting">START A BRIEF →</button></article>
+      <article class="panel"><p class="eyebrow">YOUTUBE</p><h2>Channel signal</h2><div class="youtube"><span>▶</span><div><b>Analytics ready</b><small>Connect Google to see reach, watch time & retention.</small></div></div><button class="outline" data-action="youtube">CONNECT YOUTUBE →</button></article>
+      <article class="panel span2 memory"><div class="panel-title"><div><p class="eyebrow">PERSISTENT MEMORY</p><h2>Things ULTRON remembers</h2></div><button class="quiet" id="remember">+ REMEMBER</button></div><div id="memoryList" class="memory-list"></div></article>
+      <article class="panel call"><p class="eyebrow">COMMUNICATIONS</p><h2>Place a call</h2><p class="card-copy">ULTRON asks for confirmation before any call.</p><form id="callForm"><input id="phone" inputmode="tel" placeholder="+1 555 000 0000"/><button class="outline">OPEN DIALER →</button></form></article>
+    </section>
+  </main>
+  <dialog id="memoryDialog"><form method="dialog"><p class="eyebrow">LONG-TERM MEMORY</p><h2>What should ULTRON remember?</h2><textarea id="memoryText" placeholder="e.g. I prefer market reports before 8:30 AM."></textarea><div class="dialog-actions"><button value="cancel" class="quiet">CANCEL</button><button id="saveMemory" value="default">SAVE MEMORY</button></div></form></dialog>
+  <script src="/app.js"></script>
+</body>
+</html>
