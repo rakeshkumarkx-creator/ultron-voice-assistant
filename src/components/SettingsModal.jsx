@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { CheckCircle2, Key, Save, Volume2, X } from 'lucide-react';
-import { api } from '../lib/api.js';
+import { CheckCircle2, Key, Save, Volume2, Wifi, X } from 'lucide-react';
+import { api, getApiBaseUrl, setApiBaseUrl } from '../lib/api.js';
 import { speakText } from '../lib/speech.js';
 
 export function SettingsModal({ open, onClose, onSaved }) {
+  const [serverUrl, setServerUrl] = useState(() => getApiBaseUrl());
   const [form, setForm] = useState({});
   const [configured, setConfigured] = useState({});
   const [saving, setSaving] = useState(false);
@@ -11,6 +12,7 @@ export function SettingsModal({ open, onClose, onSaved }) {
 
   useEffect(() => {
     if (!open) return;
+    setServerUrl(getApiBaseUrl());
     api.getSettings().then((res) => {
       setForm(res.settings || {});
       setConfigured(res.configured || {});
@@ -27,6 +29,7 @@ export function SettingsModal({ open, onClose, onSaved }) {
     setSaving(true);
     setStatusMsg('');
     try {
+      setApiBaseUrl(serverUrl);
       const res = await api.updateSettings(form);
       setForm(res.settings || {});
       setConfigured(res.configured || {});
@@ -36,6 +39,17 @@ export function SettingsModal({ open, onClose, onSaved }) {
       setStatusMsg(`Save failed: ${err.message}`);
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleTestServer = async () => {
+    setStatusMsg('');
+    try {
+      setApiBaseUrl(serverUrl);
+      await api.testConnection(serverUrl);
+      setStatusMsg('Connected to ULTRON backend server.');
+    } catch (err) {
+      setStatusMsg(`Connection failed: ${err.message}`);
     }
   };
 
@@ -106,6 +120,23 @@ export function SettingsModal({ open, onClose, onSaved }) {
         </div>
 
         <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+            <label style={{ fontSize: 12.5, fontWeight: 500, color: 'var(--text-secondary)' }}>
+              Separate Backend Server URL (for Android APK / Split Hosting; blank = same origin)
+            </label>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <input
+                className="input mono"
+                placeholder="https://ultron-voice-assistant.onrender.com"
+                value={serverUrl}
+                onChange={(e) => setServerUrl(e.target.value)}
+              />
+              <button type="button" className="btn btn-sm btn-cyan" onClick={handleTestServer}>
+                <Wifi size={14} /> Test
+              </button>
+            </div>
+          </div>
+
           <div className="grid-2" style={{ gap: 12 }}>
             <FieldRow label="Gemini API Key" k="GEMINI_API_KEY" placeholder="AQ... or AIza..." isSecret />
             <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>

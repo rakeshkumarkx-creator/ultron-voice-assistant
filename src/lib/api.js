@@ -1,6 +1,36 @@
-const BASE = '/api';
+const SERVER_URL_KEY = 'ultron_server_url';
 const TOKEN_KEY = 'ultron_session_token';
 let unauthorizedHandler = null;
+
+export function normalizeServerUrl(url) {
+  return String(url || '').trim().replace(/\/+$/, '');
+}
+
+export function getApiBaseUrl() {
+  try {
+    const saved = localStorage.getItem(SERVER_URL_KEY);
+    if (saved !== null && saved.trim()) return normalizeServerUrl(saved);
+  } catch {
+    // ignore storage restriction
+  }
+  return normalizeServerUrl(import.meta.env.VITE_API_URL || '');
+}
+
+export function setApiBaseUrl(url) {
+  const clean = normalizeServerUrl(url);
+  try {
+    if (clean) localStorage.setItem(SERVER_URL_KEY, clean);
+    else localStorage.removeItem(SERVER_URL_KEY);
+  } catch {
+    // ignore storage restriction
+  }
+  return clean;
+}
+
+export function apiUrl(path) {
+  const base = getApiBaseUrl();
+  return `${base}/api${path}`;
+}
 
 export function getAuthToken() {
   try {
@@ -25,8 +55,8 @@ export function onUnauthorized(handler) {
 
 async function request(path, options = {}) {
   const token = getAuthToken();
-  const res = await fetch(`${BASE}${path}`, {
-    credentials: 'same-origin',
+  const res = await fetch(apiUrl(path), {
+    credentials: 'include',
     headers: {
       'Content-Type': 'application/json',
       ...(token ? { 'X-Ultron-Token': token } : {}),
@@ -46,6 +76,15 @@ async function request(path, options = {}) {
 }
 
 export const api = {
+  testConnection: async (serverUrl) => {
+    const clean = normalizeServerUrl(serverUrl);
+    const res = await fetch(`${clean}/api/health`, { credentials: 'include' });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data.status !== 'ULTRON_ONLINE') {
+      throw new Error(data.error || `Server unreachable (${res.status})`);
+    }
+    return data;
+  },
   health: () => request('/health'),
   authStatus: () => request('/auth/status'),
   login: async (passcode) => {

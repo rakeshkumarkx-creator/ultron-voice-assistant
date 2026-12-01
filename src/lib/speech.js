@@ -1,4 +1,4 @@
-import { getAuthToken } from './api.js';
+import { apiUrl, getAuthToken } from './api.js';
 
 let activeAudio = null;
 let activeAudioUrl = null;
@@ -28,9 +28,9 @@ export async function speakText(text, { onStart, onEnd, onLevel, onProvider } = 
 
   try {
     const token = getAuthToken();
-    const res = await fetch('/api/voice/speak', {
+    const res = await fetch(apiUrl('/voice/speak'), {
       method: 'POST',
-      credentials: 'same-origin',
+      credentials: 'include',
       headers: {
         'Content-Type': 'application/json',
         ...(token ? { 'X-Ultron-Token': token } : {}),

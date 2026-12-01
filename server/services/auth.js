@@ -89,7 +89,7 @@ export function issueSession(req, res) {
   const isHttps = req.secure || req.headers['x-forwarded-proto'] === 'https';
   res.cookie('ultron_session', token, {
     httpOnly: true,
-    sameSite: 'lax',
+    sameSite: isHttps ? 'none' : 'lax',
     secure: Boolean(isHttps),
     maxAge: TOKEN_TTL_MS,
     path: '/',

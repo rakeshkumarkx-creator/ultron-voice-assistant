@@ -24,7 +24,7 @@ export default function App() {
   const [activeTab, setActiveTab] = useState('voice');
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [voiceStatus, setVoiceStatus] = useState(null);
-  const [authState, setAuthState] = useState({ checked: false, protected: false, authenticated: true });
+  const [authState, setAuthState] = useState({ checked: false, protected: false, authenticated: true, offline: false });
   const [refreshKey, setRefreshKey] = useState(0);
 
   const loadHealth = () => {
@@ -42,13 +42,14 @@ export default function App() {
           checked: true,
           protected: Boolean(res.protected),
           authenticated: Boolean(res.authenticated),
+          offline: false,
         });
         if (res.authenticated) {
           loadHealth();
         }
       })
       .catch(() => {
-        setAuthState({ checked: true, protected: false, authenticated: true });
+        setAuthState({ checked: true, protected: false, authenticated: false, offline: true });
       });
   };
 
@@ -75,9 +76,10 @@ export default function App() {
     );
   }
 
-  if (authState.protected && !authState.authenticated) {
+  if (authState.offline || (authState.protected && !authState.authenticated)) {
     return (
       <LockScreen
+        serverOffline={authState.offline}
         onUnlocked={() => {
           checkAuth();
           bumpRefresh();
